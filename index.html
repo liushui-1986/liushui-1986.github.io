@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0e1116">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="听叫声、看体态、用按钮板说话 —— 一个装在手机里的狗语助手">
+<title>66 说什么</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+/* ============================================================
+   66 说什么 —— 界面样式
+   深色、圆润、大按钮，单手可用
+   ============================================================ */
+
+:root {
+  --bg: #0e1116;
+  --bg2: #141a22;
+  --card: #1a212b;
+  --card2: #212a36;
+  --line: #2b3543;
+  --text: #e9eff7;
+  --muted: #8896a8;
+  --accent: #ff9f43;
+  --accent-d: #ff7a33;
+  --green: #22c55e;
+  --blue: #38bdf8;
+  --purple: #a78bfa;
+  --red: #ef4444;
+  --orange: #f97316;
+  --radius: 18px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+               "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(255,159,67,.10), transparent 60%),
+    radial-gradient(900px 500px at 90% 100%, rgba(56,189,248,.07), transparent 60%),
+    var(--bg);
+}
+
+.app {
+  max-width: 560px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------------- 顶栏 ---------------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px 12px;
+  background: linear-gradient(180deg, rgba(14,17,22,.96) 60%, rgba(14,17,22,0));
+  backdrop-filter: blur(12px);
+}
+
+.brand { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 650; letter-spacing: .3px; }
+
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #4b5563; transition: background .3s, box-shadow .3s;
+}
+.dot.on { background: var(--green); box-shadow: 0 0 0 4px rgba(34,197,94,.15); animation: breathe 2s infinite; }
+.dot.err { background: var(--red); box-shadow: 0 0 0 4px rgba(239,68,68,.15); }
+
+@keyframes breathe { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
+
+.icon-btn {
+  width: 38px; height: 38px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--card); border: 1px solid var(--line);
+  color: var(--muted); cursor: pointer;
+  transition: color .2s, border-color .2s;
+}
+.icon-btn:active { color: var(--text); border-color: #3c4a5c; }
+
+/* ---------------- 主体 ---------------- */
+main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 16px calc(96px + var(--safe-b));
+  -webkit-overflow-scrolling: touch;
+}
+
+.tab { display: none; animation: fadeIn .28s ease; }
+.tab.active { display: block; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+
+/* ---------------- 音量环 ---------------- */
+.meter-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 1 / 1;
+  margin: 6px auto 14px;
+}
+.meter-wrap canvas { width: 100%; height: 100%; display: block; }
+
+.meter-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; pointer-events: none;
+}
+.meter-emoji { font-size: 52px; line-height: 1; filter: drop-shadow(0 6px 18px rgba(0,0,0,.5)); transition: transform .2s; }
+.meter-text { font-size: 14px; color: var(--muted); letter-spacing: .5px; }
+.meter-text.hot { color: var(--accent); }
+
+/* ---------------- 卡片 ---------------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.card.soft { background: rgba(26,33,43,.55); }
+
+.verdict { border-left: 3px solid var(--line); transition: border-color .3s; }
+.verdict-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.verdict-label { font-size: 21px; font-weight: 700; letter-spacing: .3px; }
+.verdict-conf { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.confbar {
+  height: 4px; border-radius: 4px; background: #2a3341;
+  margin: 11px 0 12px; overflow: hidden;
+  opacity: 0; transition: opacity .3s;
+}
+.confbar.on { opacity: 1; }
+.confbar i {
+  display: block; height: 100%; width: 0;
+  border-radius: 4px; background: var(--accent);
+  transition: width .45s cubic-bezier(.2,.8,.2,1), background .3s;
+}
+
+.verdict-reason { font-size: 13px; color: var(--muted); line-height: 1.65; }
+.verdict-advice { font-size: 14px; line-height: 1.7; margin-top: 9px; color: #cbd6e4; }
+.verdict-advice:empty { display: none; }
+
+/* ---------------- 按钮 ---------------- */
+.primary-btn {
+  position: relative;
+  width: 100%; height: 54px;
+  border: none; border-radius: 16px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-d));
+  color: #201408; font-size: 17px; font-weight: 700; letter-spacing: .5px;
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  cursor: pointer; margin-bottom: 20px;
+  box-shadow: 0 10px 28px -12px rgba(255,140,60,.8);
+  transition: transform .12s, filter .2s;
+}
+.primary-btn:active { transform: scale(.975); filter: brightness(.94); }
+.primary-btn.listening {
+  background: linear-gradient(135deg, #2b3543, #222a36);
+  color: var(--text); box-shadow: inset 0 0 0 1px var(--line);
+}
+.primary-btn .pulse {
+  width: 9px; height: 9px; border-radius: 50%; background: #201408; display: none;
+}
+.primary-btn.listening .pulse { display: block; background: var(--green); animation: breathe 1.4s infinite; }
+
+.ghost-btn {
+  flex: 1; min-height: 44px;
+  border-radius: 13px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text);
+  font-size: 14.5px; cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+.ghost-btn:active { background: var(--card2); border-color: #3c4a5c; }
+.ghost-btn.wide { width: 100%; margin-top: 4px; }
+.ghost-btn.on { border-color: var(--accent); color: var(--accent); }
+
+.row-btns { display: flex; gap: 10px; margin: 12px 0; }
+
+/* ---------------- 区块标题 ---------------- */
+.section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 13px; color: var(--muted); letter-spacing: .6px;
+  margin: 18px 2px 10px; font-weight: 500;
+}
+.muted { color: var(--muted); }
+
+.hint-text { font-size: 13px; color: var(--muted); line-height: 1.7; margin: 0 0 14px; }
+
+/* ---------------- 时间线 ---------------- */
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+
+.timeline li {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex; align-items: flex-start; gap: 12px;
+  animation: slideIn .3s ease;
+}
+@keyframes slideIn { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
+
+.timeline li.empty {
+  background: transparent; border-style: dashed;
+  color: var(--muted); font-size: 13.5px; justify-content: center; padding: 22px;
+}
+
+.tl-emoji { font-size: 20px; line-height: 1.3; flex: none; }
+.tl-body { flex: 1; min-width: 0; }
+.tl-title { font-size: 14.5px; font-weight: 600; margin-bottom: 3px; }
+.tl-sub { font-size: 12px; color: var(--muted); line-height: 1.55; }
+.tl-time { font-size: 11.5px; color: #61708a; flex: none; padding-top: 2px; font-variant-numeric: tabular-nums; }
+
+/* ---------------- 摄像头 ---------------- */
+.video-wrap {
+  position: relative;
+  width: 100%; aspect-ratio: 4 / 3;
+  background: #0a0d12;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.video-wrap video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.video-hint {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  color: var(--muted); font-size: 13.5px; text-align: center; padding: 20px;
+}
+.hint-icon { font-size: 34px; opacity: .8; }
+.video-badge {
+  position: absolute; top: 10px; left: 10px;
+  background: rgba(14,17,22,.78); backdrop-filter: blur(6px);
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 5px 10px; font-size: 11.5px; color: var(--accent);
+}
+
+.motion-row { display: flex; align-items: center; gap: 10px; padding: 0 4px; margin-bottom: 6px; }
+.motion-name { font-size: 12.5px; color: var(--muted); flex: none; }
+.mbar { flex: 1; height: 6px; border-radius: 6px; background: #232c39; overflow: hidden; }
+.mbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--blue), var(--green)); transition: width .18s linear; }
+.motion-val { font-size: 12.5px; color: var(--muted); width: 48px; text-align: right; flex: none; }
+
+.pose-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.pose-btn {
+  border: 1px solid var(--line); background: var(--card);
+  border-radius: 14px; padding: 12px 6px 10px;
+  color: var(--text); font-size: 12.5px; line-height: 1.35;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  cursor: pointer; transition: background .18s, border-color .18s, transform .12s;
+}
+.pose-btn:active { transform: scale(.96); }
+.pose-btn.hit { border-color: var(--green); background: rgba(34,197,94,.12); }
+.pose-btn .pi { font-size: 21px; }
+
+/* ---------------- 按钮板 ---------------- */
+.talk-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; margin-bottom: 18px; }
+.talk-btn {
+  position: relative;
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, var(--card2), var(--card));
+  border-radius: 18px;
+  padding: 18px 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  color: var(--text); font-size: 15px; font-weight: 600;
+  cursor: pointer; overflow: hidden;
+  transition: transform .12s, border-color .2s;
+}
+.talk-btn:active { transform: scale(.97); }
+.talk-btn .ti { font-size: 30px; line-height: 1; }
+.talk-btn .cnt { font-size: 11.5px; color: var(--muted); font-weight: 400; }
+.talk-btn.flash { border-color: var(--accent); }
+.talk-btn.flash::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at center, rgba(255,159,67,.35), transparent 70%);
+  animation: flash .6s ease;
+}
+@keyframes flash { from { opacity: 1 } to { opacity: 0 } }
+
+.stat-list { display: flex; flex-direction: column; gap: 10px; }
+.stat-row { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.stat-row .name { width: 68px; flex: none; }
+.stat-row .bar { flex: 1; height: 7px; border-radius: 7px; background: #232c39; overflow: hidden; }
+.stat-row .bar i { display: block; height: 100%; border-radius: 7px; background: var(--accent); transition: width .5s ease; }
+.stat-row .num { width: 30px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+
+.tips { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.9; color: #b9c6d6; }
+.tips b { color: var(--accent); font-weight: 600; }
+
+/* ---------------- 统计卡 ---------------- */
+.stat-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 8px; }
+.stat-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 14px 10px; text-align: center;
+}
+.stat-card .v { font-size: 24px; font-weight: 700; letter-spacing: -.5px; }
+.stat-card .k { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+/* ---------------- 底部导航 ---------------- */
+.tabbar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+  max-width: 560px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  padding: 8px 10px calc(8px + var(--safe-b));
+  background: rgba(14,18,24,.97);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(43,53,67,.8);
+}
+.tabbar button {
+  border: none; background: none; color: #6c7a8e;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  font-size: 11px; padding: 6px 0; cursor: pointer;
+  transition: color .2s;
+}
+.tabbar button .ti { font-size: 19px; filter: grayscale(.6); opacity: .75; transition: filter .2s, opacity .2s, transform .2s; }
+.tabbar button.active { color: var(--accent); }
+.tabbar button.active .ti { filter: none; opacity: 1; transform: translateY(-1px); }
+
+/* ---------------- 设置抽屉 ---------------- */
+.sheet-backdrop {
+  position: fixed; inset: 0; z-index: 40;
+  background: rgba(6,9,13,.6); backdrop-filter: blur(3px);
+  animation: fadeIn .2s;
+}
+.sheet {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 41;
+  max-width: 560px; margin: 0 auto;
+  max-height: 86dvh; overflow-y: auto;
+  background: var(--bg2);
+  border-top-left-radius: 24px; border-top-right-radius: 24px;
+  border-top: 1px solid var(--line);
+  padding: 10px 20px calc(28px + var(--safe-b));
+  animation: sheetUp .3s cubic-bezier(.2,.9,.25,1);
+}
+@keyframes sheetUp { from { transform: translateY(40px); opacity: .5 } to { transform: none; opacity: 1 } }
+
+.sheet-handle { width: 40px; height: 4px; border-radius: 4px; background: #3a4557; margin: 0 auto 14px; }
+.sheet h2 { font-size: 17px; margin: 0 0 18px; font-weight: 650; }
+
+.field { display: block; margin-bottom: 16px; font-size: 13.5px; color: var(--muted); }
+.field > span { display: block; margin-bottom: 7px; }
+.field em { font-style: normal; color: var(--accent); margin-left: 5px; }
+.field.row { display: flex; align-items: center; justify-content: space-between; }
+.field.row > span { margin: 0; }
+
+.field input[type="text"] {
+  width: 100%; height: 44px; padding: 0 14px;
+  border-radius: 12px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); font-size: 15px;
+  outline: none;
+}
+.field input[type="text"]:focus { border-color: var(--accent); }
+
+.field input[type="range"] {
+  width: 100%; -webkit-appearance: none; height: 5px; border-radius: 5px;
+  background: #2b3543; outline: none;
+}
+.field input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent); border: 3px solid var(--bg2); cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,.5);
+}
+
+.field input[type="checkbox"] {
+  width: 22px; height: 22px; accent-color: var(--accent);
+}
+
+.field-hint { font-size: 12px; color: #6c7a8e; margin: 2px 0 18px; line-height: 1.6; }
+
+.about { font-size: 12px; color: #7d8a9d; line-height: 1.8; margin-top: 20px; }
+.about.muted { color: #5c6879; margin-top: 8px; }
+
+/* ---------------- 提示条 ---------------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(118px + var(--safe-b));
+  transform: translateX(-50%) translateY(10px);
+  background: rgba(35,44,57,.97); color: var(--text);
+  border: 1px solid var(--line);
+  padding: 10px 18px; border-radius: 12px;
+  font-size: 13.5px; z-index: 60;
+  opacity: 0; pointer-events: none;
+  transition: opacity .25s, transform .25s;
+  backdrop-filter: blur(10px);
+  white-space: nowrap; max-width: 88vw;
+  overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 8px 24px -8px rgba(0,0,0,.8);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* 小屏微调 */
+@media (max-width: 360px) {
+  .meter-wrap { max-width: 260px; }
+  .meter-emoji { font-size: 44px; }
+  .pose-grid { gap: 7px; }
+  .pose-btn { font-size: 11.5px; padding: 10px 4px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="statusDot"></span>
+      <span id="brandName">66 说什么</span>
+    </div>
+    <button class="icon-btn" id="btnSettings" aria-label="设置">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <circle cx="12" cy="12" r="3.2"/>
+        <path d="M19.4 15a1.6 1.6 0 0 0 .32 1.77l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-1 1.47V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.77.32l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.6 1.6 0 0 0 4.6 15a1.6 1.6 0 0 0-1.47-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.32-1.77l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.6 1.6 0 0 0 9 4.6a1.6 1.6 0 0 0 1-1.47V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.47 1.6 1.6 0 0 0 1.77-.32l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.6 1.6 0 0 0 19.4 9v.1a1.6 1.6 0 0 0 1.47 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>
+      </svg>
+    </button>
+  </header>
+
+  <main id="main">
+
+    <!-- ============ 听 ============ -->
+    <section class="tab active" id="tab-listen">
+      <div class="meter-wrap">
+        <canvas id="meter"></canvas>
+        <div class="meter-center">
+          <div class="meter-emoji" id="moodEmoji">👂</div>
+          <div class="meter-text" id="moodText">待机</div>
+        </div>
+      </div>
+
+      <div class="card verdict" id="verdictCard">
+        <div class="verdict-top">
+          <span class="verdict-label" id="vLabel">还没开始听</span>
+          <span class="verdict-conf" id="vConf"></span>
+        </div>
+        <div class="confbar"><i id="vBar"></i></div>
+        <div class="verdict-reason" id="vReason">点下面的按钮，把手机放在它常待的地方就行。</div>
+        <div class="verdict-advice" id="vAdvice"></div>
+      </div>
+
+      <button class="primary-btn" id="btnListen">
+        <span class="pulse"></span><span id="btnListenText">开始听</span>
+      </button>
+
+      <div class="section-head">
+        <span>刚刚听到</span>
+        <span class="muted" id="listenCount">0 次</span>
+      </div>
+      <ul class="timeline" id="timeline">
+        <li class="empty">还没有记录</li>
+      </ul>
+    </section>
+
+    <!-- ============ 看 ============ -->
+    <section class="tab" id="tab-watch">
+      <div class="video-wrap">
+        <video id="cam" playsinline muted autoplay></video>
+        <div class="video-hint" id="camHint">
+          <div class="hint-icon">📷</div>
+          <div>点下面按钮开启摄像头，对准它</div>
+        </div>
+        <div class="video-badge" id="camBadge" hidden></div>
+      </div>
+
+      <div class="motion-row">
+        <span class="motion-name">活动量</span>
+        <div class="mbar"><i id="motionBar"></i></div>
+        <span class="motion-val" id="motionVal">—</span>
+      </div>
+
+      <div class="section-head"><span>它现在什么姿态？点一下教它</span></div>
+      <div class="pose-grid" id="poseGrid"></div>
+
+      <div class="row-btns">
+        <button class="ghost-btn" id="btnCamToggle">开启摄像头</button>
+        <button class="ghost-btn" id="btnSnap">抓一张存底</button>
+      </div>
+
+      <div class="section-head"><span>姿态记录</span><span class="muted" id="poseCount">0 条</span></div>
+      <ul class="timeline" id="poseList"><li class="empty">还没有记录</li></ul>
+    </section>
+
+    <!-- ============ 说 ============ -->
+    <section class="tab" id="tab-talk">
+      <div class="section-head"><span>它的按钮板</span></div>
+      <p class="hint-text">把它放在地上，每次它用鼻子或爪子碰到，就立刻按对应的按钮给它反馈。反复几次它就会明白「碰这个 = 有这个」。</p>
+      <div class="talk-grid" id="talkGrid"></div>
+
+      <div class="card">
+        <div class="section-head"><span>今天它提了什么</span></div>
+        <div class="stat-list" id="todayStats"><div class="muted">还没有记录</div></div>
+      </div>
+
+      <div class="card soft">
+        <div class="section-head"><span>训练要点</span></div>
+        <ul class="tips">
+          <li>一次只教一个按钮，别贪多。</li>
+          <li>按下后 <b>1 秒内</b> 满足它，慢了它就对不上了。</li>
+          <li>它无意中碰到也算，立刻兑现，让它发现「有用」。</li>
+          <li>先教「出去」或「吃饭」这种天天用得上的。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ 记录 ============ -->
+    <section class="tab" id="tab-log">
+      <div class="stat-cards" id="statCards"></div>
+      <div class="section-head"><span>全部记录</span></div>
+      <ul class="timeline" id="logList"><li class="empty">还没有记录</li></ul>
+      <div class="row-btns">
+        <button class="ghost-btn" id="btnExport">导出数据</button>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-tab="listen" class="active"><span class="ti">👂</span><span>听</span></button>
+    <button data-tab="watch"><span class="ti">👀</span><span>看</span></button>
+    <button data-tab="talk"><span class="ti">💬</span><span>说</span></button>
+    <button data-tab="log"><span class="ti">📋</span><span>记录</span></button>
+  </nav>
+</div>
+
+<!-- 设置抽屉 -->
+<div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-handle"></div>
+  <h2>设置</h2>
+
+  <label class="field">
+    <span>狗的名字</span>
+    <input type="text" id="inpName" maxlength="10" placeholder="66">
+  </label>
+
+  <label class="field">
+    <span>灵敏度 <em id="sensVal">标准</em></span>
+    <input type="range" id="inpSens" min="0.6" max="1.8" step="0.1" value="1">
+  </label>
+  <p class="field-hint">环境吵就调高，误报多就调低。</p>
+
+  <button class="ghost-btn wide" id="btnCalibrate">校准环境噪声（3 秒）</button>
+  <p class="field-hint" id="calibHint">在它安静的时候做一次，识别会准很多。</p>
+
+  <label class="field row">
+    <span>听到判定时震动</span>
+    <input type="checkbox" id="inpVibrate" checked>
+  </label>
+
+  <label class="field row">
+    <span>按钮板提示音</span>
+    <input type="checkbox" id="inpSound" checked>
+  </label>
+
+  <div class="row-btns">
+    <button class="ghost-btn" id="btnClear">清空所有记录</button>
+  </div>
+
+  <p class="about">
+    判定基于犬类声学研究的公开结论，是概率提示，不是逐字翻译。<br>
+    疼痛、持续嚎叫、攻击前兆这类信号，请以你自己的眼睛为准。
+  </p>
+  <p class="about muted">v1.0 · 完全离线运行，录音不出手机</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/**
+ * dsp.js —— 实时声学特征提取
+ * 无依赖，浏览器与 Node 通用。所有计算为纯函数式帧处理，可离线运行。
+ */
+
+/** 构造位反转索引表 */
+function buildBitRev(n) {
+  const rev = new Uint16Array(n);
+  const bits = Math.round(Math.log2(n));
+  for (let i = 0; i < n; i++) {
+    let x = i, r = 0;
+    for (let b = 0; b < bits; b++) { r = (r << 1) | (x & 1); x >>>= 1; }
+    rev[i] = r;
+  }
+  return rev;
+}
+
+/** 原地基-2 FFT，re/im 长度须为 2 的幂 */
+function fft(re, im, rev) {
+  const n = re.length;
+  for (let i = 0; i < n; i++) {
+    const j = rev[i];
+    if (j > i) {
+      let t = re[i]; re[i] = re[j]; re[j] = t;
+      t = im[i]; im[i] = im[j]; im[j] = t;
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const half = len >> 1;
+    const ang = -2 * Math.PI / len;
+    const wr0 = Math.cos(ang), wi0 = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let wr = 1, wi = 0;
+      for (let k = 0; k < half; k++) {
+        const a = i + k, b = a + half;
+        const xr = re[b] * wr - im[b] * wi;
+        const xi = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi;
+        re[a] += xr; im[a] += xi;
+        const nwr = wr * wr0 - wi * wi0;
+        wi = wr * wi0 + wi * wr0;
+        wr = nwr;
+      }
+    }
+  }
+}
+
+/** 单帧分析器：输入定长时域样本，输出一组声学特征 */
+class FrameAnalyzer {
+  constructor(sampleRate, fftSize) {
+    this.sr = sampleRate;
+    this.N = fftSize || (sampleRate >= 32000 ? 1024 : 512);
+    const N = this.N;
+    this.rev = buildBitRev(N);
+    this.re = new Float64Array(N);
+    this.im = new Float64Array(N);
+    this.win = new Float64Array(N);
+    for (let i = 0; i < N; i++) this.win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
+    this.mag = new Float64Array(N / 2);
+    this.prevMag = new Float64Array(N / 2);
+    this.freqs = new Float64Array(N / 2);
+    for (let i = 0; i < N / 2; i++) this.freqs[i] = i * sampleRate / N;
+    this.buf = new Float32Array(N);
+    this.meanBuf = new Float32Array(N);
+  }
+
+  /** 单帧特征 */
+  process(input) {
+    const N = this.N, sr = this.sr;
+    const buf = this.buf;
+    const n = Math.min(input.length, N);
+    // 尾部对齐：取最新 n 个样本
+    const off = N - n;
+    for (let i = 0; i < off; i++) buf[i] = 0;
+    for (let i = 0; i < n; i++) buf[off + i] = input[input.length - n + i];
+
+    // ---- 时域 ----
+    let sum2 = 0, zc = 0;
+    for (let i = 0; i < N; i++) sum2 += buf[i] * buf[i];
+    const rms = Math.sqrt(sum2 / N);
+    const rmsDb = 20 * Math.log10(rms + 1e-9);
+    for (let i = 1; i < N; i++) if ((buf[i] >= 0) !== (buf[i - 1] >= 0)) zc++;
+    const zcr = zc / N;
+
+    // ---- 频谱 ----
+    const re = this.re, im = this.im;
+    for (let i = 0; i < N; i++) { re[i] = buf[i] * this.win[i]; im[i] = 0; }
+    fft(re, im, this.rev);
+
+    const mag = this.mag, freqs = this.freqs;
+    const half = N >> 1;
+    let magSum = 0, logSum = 0, centNum = 0, flux = 0;
+    for (let i = 0; i < half; i++) {
+      const m = Math.hypot(re[i], im[i]);
+      mag[i] = m;
+      magSum += m;
+      logSum += Math.log(m + 1e-12);
+      centNum += m * freqs[i];
+      const d = m - this.prevMag[i];
+      if (d > 0) flux += d;
+    }
+    const centroid = magSum > 1e-9 ? centNum / magSum : 0;
+    const flatness = magSum > 1e-9 ? Math.exp(logSum / half) / (magSum / half + 1e-12) : 0;
+
+    // 85% 滚降
+    let acc = 0, rolloff = 0;
+    const target = 0.85 * magSum;
+    for (let i = 0; i < half; i++) { acc += mag[i]; if (acc >= target) { rolloff = freqs[i]; break; } }
+
+    for (let i = 0; i < half; i++) this.prevMag[i] = mag[i];
+
+    // 谱通量归一化
+    const fluxN = flux / (magSum + 1e-9);
+
+    // ---- 基频（仅在发声帧计算，省算力）----
+    let f0 = 0, periodicity = 0;
+    if (rmsDb > -58) {
+      const r = this.estimateF0(buf);
+      // 交叉校验：基频不可能远高于谱质心，否则判为伪峰
+      if (r.r > 0.45 && r.f0 > 0 && (centroid <= 0 || r.f0 < centroid * 1.8)) {
+        f0 = r.f0;
+        periodicity = r.r;
+      } else {
+        periodicity = r.r * 0.5;
+      }
+    }
+
+    return { rmsDb, zcr, centroid, flatness, rolloff, flux: fluxN, f0, periodicity };
+  }
+
+  /**
+   * 归一化自相关估计基频。
+   * 取「第一个显著的局部极大」而非全局最大，避免倍周期；跳过搜索区间边界，
+   * 避免短 lag 处自相关天然偏高造成的伪峰。
+   */
+  estimateF0(buf) {
+    const N = this.N, sr = this.sr, meanBuf = this.meanBuf;
+    let mean = 0;
+    for (let i = 0; i < N; i++) mean += buf[i];
+    mean /= N;
+    for (let i = 0; i < N; i++) meanBuf[i] = buf[i] - mean;
+
+    // 犬吠基频研究区间：约 150–1200Hz（小型犬可到 1200Hz 以上）
+    const lagMin = Math.max(3, Math.floor(sr / 1200));
+    const lagMax = Math.min(N - 4, Math.floor(sr / 150));
+    if (lagMax <= lagMin + 3) return { f0: 0, r: 0 };
+
+    const len = lagMax - lagMin + 3;
+    const r = new Float32Array(len); // r[k] 对应 lag = lagMin - 1 + k
+    for (let k = 0; k < len; k++) {
+      const lag = lagMin - 1 + k;
+      if (lag < 1) { r[k] = 0; continue; }
+      let num = 0, e1 = 0, e2 = 0;
+      const lim = N - lag;
+      for (let i = 0; i < lim; i++) {
+        const a = meanBuf[i], b = meanBuf[i + lag];
+        num += a * b; e1 += a * a; e2 += b * b;
+      }
+      r[k] = num / (Math.sqrt(e1 * e2) + 1e-12);
+    }
+
+    let rmax = 0;
+    for (let k = 0; k < len; k++) if (r[k] > rmax) rmax = r[k];
+
+    let bestLag = 0, bestR = 0;
+    for (let k = 1; k < len - 1; k++) {
+      const lag = lagMin - 1 + k;
+      if (lag <= lagMin || lag >= lagMax) continue; // 边界不可信
+      if (r[k] > r[k - 1] && r[k] >= r[k + 1] && r[k] > 0.45 && r[k] > 0.72 * rmax) {
+        bestLag = lag; bestR = r[k];
+        break;
+      }
+    }
+    if (!bestLag) return { f0: 0, r: rmax };
+
+    // 抛物线插值提高基频精度
+    const k = bestLag - (lagMin - 1);
+    const y0 = r[k - 1], y1 = r[k], y2 = r[k + 1];
+    const den = y0 - 2 * y1 + y2;
+    let delta = Math.abs(den) > 1e-9 ? (0.5 * (y0 - y2)) / den : 0;
+    delta = Math.max(-0.5, Math.min(0.5, delta));
+    return { f0: sr / (bestLag + delta), r: bestR };
+  }
+}
+
+/** 把字节 PCM 转成 Float32，支持 16/32 位整数 */
+function pcmToFloat(view, bytesPerSample) {
+  const out = new Float32Array(view.length / bytesPerSample);
+  if (bytesPerSample === 2) {
+    for (let i = 0; i < out.length; i++) out[i] = view.getInt16(i * 2, true) / 32768;
+  } else if (bytesPerSample === 4) {
+    for (let i = 0; i < out.length; i++) out[i] = view.getInt32(i * 4, true) / 2147483648;
+  }
+  return out;
+}
+
+/**
+ * detector.js —— 叫声事件检测 + 情绪/意图分类
+ *
+ * 分类依据来自犬类声学研究的公开结论（Pongrácz 等 2005/2006 的吠叫分类实验、
+ * Yin 2002 的吠叫语境分析、Molnár 2008 的声学参数统计），把结论落成可解释的
+ * 隶属度打分，而不是黑箱。每条判定都会给出证据，方便主人自己判断对不对。
+ */
+
+const LABELS = {
+  alert:    { name: '警戒 · 有情况', short: '警戒', emoji: '⚠️', color: '#f59e0b',
+              advice: '去门口或窗边看一眼。别急着制止，先确认它在警戒什么。' },
+  play:     { name: '邀你玩',       short: '想玩', emoji: '🎾', color: '#22c55e',
+              advice: '它想互动了。回它一句、扔个玩具，或者干脆起身陪两分钟。' },
+  demand:   { name: '讨点什么',     short: '讨要', emoji: '🍚', color: '#38bdf8',
+              advice: '多半在要吃的或要出门。先确认今天喂过没有，别被它骗了。' },
+  distress: { name: '焦躁 · 找人',   short: '焦躁', emoji: '😢', color: '#a78bfa',
+              advice: '可能在找人或不安。别单独留它太久，给件有你味道的东西。' },
+  pain:     { name: '疼痛 · 受惊',   short: '疼了', emoji: '🩹', color: '#ef4444',
+              advice: '马上过去看。这种频段的叫声很少是装出来的。' },
+  growl:    { name: '低吼 · 警告',   short: '低吼', emoji: '🐺', color: '#f97316',
+              advice: '它觉得被冒犯了，常在护食或护窝时出现。退一步，别伸手。' },
+  idle:     { name: '有声但不确定', short: '有声', emoji: '👂', color: '#64748b',
+              advice: '有动静，但特征不够典型，可能不是它在叫。' },
+};
+
+const g = (x, mu, s) => Math.exp(-((x - mu) * (x - mu)) / (2 * s * s));
+const up = (x, lo, hi) => (x <= lo ? 0 : x >= hi ? 1 : (x - lo) / (hi - lo));
+const dn = (x, lo, hi) => 1 - up(x, lo, hi);
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+
+/** 事件级特征汇总 */
+function summarize(frames, start, end, prevInterval, recentIntervals) {
+  const n = frames.length;
+  let peakDb = -140, sumDb = 0, sumCent = 0, sumFlat = 0, sumZcr = 0, sumPer = 0, perN = 0;
+  const voiced = [];
+  for (let i = 0; i < n; i++) {
+    const f = frames[i];
+    if (f.rmsDb > peakDb) peakDb = f.rmsDb;
+    sumDb += f.rmsDb;
+    sumCent += f.centroid;
+    sumFlat += f.flatness;
+    sumZcr += f.zcr;
+    if (f.f0 > 120 && f.periodicity > 0.3) { voiced.push(f); sumPer += f.periodicity; perN++; }
+  }
+
+  let f0Mean = 0, f0Min = 0, f0Max = 0, f0Slope = 0;
+  if (voiced.length) {
+    for (const f of voiced) f0Mean += f.f0;
+    f0Mean /= voiced.length;
+    f0Min = Math.min(...voiced.map((f) => f.f0));
+    f0Max = Math.max(...voiced.map((f) => f.f0));
+    // 最小二乘斜率 (Hz/s)
+    const m = voiced.length;
+    let st = 0, sf = 0, stt = 0, stf = 0;
+    for (const f of voiced) { st += f.t; sf += f.f0; }
+    const mt = st / m, mf = sf / m;
+    for (const f of voiced) { stt += (f.t - mt) ** 2; stf += (f.t - mt) * (f.f0 - mf); }
+    f0Slope = stt > 1e-6 ? stf / stt : 0;
+  }
+
+  // 能量包络峰数（判断是单声、连续几声还是一条长音）
+  let nPeaks = 0;
+  for (let i = 1; i < n - 1; i++) {
+    if (frames[i].rmsDb >= frames[i - 1].rmsDb && frames[i].rmsDb > frames[i + 1].rmsDb) {
+      if (frames[i].rmsDb > peakDb - 6) nPeaks++;
+    }
+  }
+  nPeaks = Math.max(nPeaks, 1);
+
+  // 重复间隔的离散程度
+  let intervalCV = 0.5;
+  if (recentIntervals.length >= 2) {
+    const mean = recentIntervals.reduce((a, b) => a + b, 0) / recentIntervals.length;
+    const varr = recentIntervals.reduce((a, b) => a + (b - mean) ** 2, 0) / recentIntervals.length;
+    intervalCV = mean > 1e-6 ? Math.sqrt(varr) / mean : 1;
+  }
+
+  return {
+    start, end, dur: +(end - start).toFixed(3),
+    peakDb: +peakDb.toFixed(1),
+    meanDb: +(sumDb / n).toFixed(1),
+    f0Mean: +f0Mean.toFixed(0), f0Min: +f0Min.toFixed(0), f0Max: +f0Max.toFixed(0),
+    f0Slope: +f0Slope.toFixed(0),
+    periodicity: +(perN ? sumPer / perN : 0).toFixed(3),
+    centroid: +(sumCent / n).toFixed(0),
+    flatness: +(sumFlat / n).toFixed(3),
+    zcr: +(sumZcr / n).toFixed(3),
+    nPeaks, intervalCV: +intervalCV.toFixed(2),
+    prevInterval: prevInterval == null ? null : +prevInterval.toFixed(2),
+  };
+}
+
+/** 核心分类：返回带证据的判定 */
+function classifyEvent(ev) {
+  const { f0Mean, dur, periodicity, centroid, peakDb, f0Slope, nPeaks, intervalCV, flatness } = ev;
+
+  const scores = {
+    alert:
+      0.30 * g(f0Mean, 520, 260) +
+      0.20 * up(periodicity, 0.45, 0.85) +
+      0.20 * g(dur, 0.30, 0.16) +
+      0.15 * dn(intervalCV, 0.15, 0.50) +
+      0.15 * up(peakDb, -46, -26),
+    play:
+      0.30 * g(f0Mean, 900, 330) +
+      0.25 * up(f0Slope, 20, 220) +
+      0.20 * up(periodicity, 0.50, 0.90) +
+      0.25 * up(centroid, 1300, 2300),
+    demand:
+      0.28 * g(dur, 0.17, 0.09) +
+      0.24 * g(f0Mean, 560, 260) +
+      0.24 * dn(peakDb, -42, -24) +
+      0.24 * g(nPeaks, 1.4, 0.9),
+    distress:
+      0.30 * up(dur, 0.45, 1.20) +
+      0.22 * up(intervalCV, 0.35, 0.90) +
+      0.20 * g(f0Mean, 750, 350) +
+      0.28 * up(periodicity, 0.55, 0.90),
+    pain:
+      0.40 * up(f0Mean, 950, 1700) +
+      0.28 * up(centroid, 2300, 3600) +
+      0.16 * up(peakDb, -28, -16) +
+      0.16 * dn(dur, 0.18, 0.55),
+    growl:
+      0.34 * dn(f0Mean, 130, 300) +
+      0.24 * dn(centroid, 450, 950) +
+      0.20 * up(dur, 0.35, 0.90) +
+      0.22 * up(flatness, 0.12, 0.30),
+  };
+
+  let best = 'idle', bestScore = 0, second = 0;
+  for (const k of Object.keys(scores)) {
+    scores[k] = clamp01(scores[k]);
+    if (scores[k] > bestScore) { second = bestScore; bestScore = scores[k]; best = k; }
+    else if (scores[k] > second) { second = scores[k]; }
+  }
+
+  const margin = bestScore - second;
+  let confidence = clamp01(bestScore * 0.6 + margin * 0.8);
+  // 特征极不典型时降级
+  if (bestScore < 0.36) { best = 'idle'; confidence = Math.min(confidence, 0.35); }
+  // 极轻声的短促声，多半是环境噪声或衣服摩擦，不硬判
+  if (ev.peakDb < -48 && ev.dur < 0.12) { best = 'idle'; confidence = Math.min(confidence, 0.3); }
+  // 轻音与清音帧的声学参数不稳，置信度打折
+  if (ev.peakDb < -44) confidence *= 0.78;
+  if (ev.periodicity < 0.42 && best !== 'pain') confidence *= 0.82;
+
+  // 人声嫌疑：基频落在人声范围、谐波强、持续偏长、频谱偏低
+  const suspectHuman = f0Mean > 80 && f0Mean < 320 && periodicity > 0.62 && dur > 0.35 && centroid < 1300;
+
+  return {
+    label: best,
+    confidence: +confidence.toFixed(2),
+    scores: Object.fromEntries(Object.entries(scores).map(([k, v]) => [k, +v.toFixed(2)])),
+    reason: buildReason(ev, best),
+    suspectHuman,
+  };
+}
+
+function buildReason(ev, label) {
+  const p = [];
+  if (ev.f0Mean) p.push(`基频 ${ev.f0Mean}Hz`);
+  if (Math.abs(ev.f0Slope) > 45) p.push(ev.f0Slope > 0 ? '音调上扬' : '音调下沉');
+  p.push(`时长 ${ev.dur.toFixed(2)}s`);
+  if (ev.nPeaks > 1) p.push(`${ev.nPeaks} 声连发`);
+  p.push(ev.peakDb > -30 ? '音量偏大' : ev.peakDb > -45 ? '音量中等' : '音量偏轻');
+  if (ev.periodicity > 0.6) p.push('谐波清晰');
+  if (ev.centroid > 2000) p.push('高频突出');
+  if (ev.centroid < 800) p.push('低频厚');
+  return p.join(' · ');
+}
+
+/**
+ * 事件检测器：吃特征帧，吐出已分类的事件
+ */
+class BarkDetector {
+  constructor(opts = {}) {
+    this.opts = Object.assign({
+      sensitivity: 1.0,
+      minDur: 0.07,
+      mergeGap: 0.22,
+      onsetFrames: 2,
+      offsetFrames: 4,
+      absFloorDb: -58,
+      minAboveFloorDb: 10,
+    }, opts);
+
+    this.floorDb = -52;
+    this.state = 'idle';
+    this.frames = [];
+    this.startT = 0;
+    this.above = 0;
+    this.below = 0;
+    this.lastEndT = -99;
+    this.lastEventStart = null;
+    this.intervals = [];
+    this.lastPending = null;
+    this.threshold = -42;
+  }
+
+  /** 重置（切换页面或重新校准时用） */
+  reset() {
+    this.state = 'idle';
+    this.frames = [];
+    this.above = 0;
+    this.below = 0;
+    this.intervals = [];
+    this.lastEventStart = null;
+    this.lastEndT = -99;
+  }
+
+  /** 当前阈值，供界面显示 */
+  getThreshold() { return this.threshold; }
+  getFloor() { return this.floorDb; }
+
+  /**
+   * 喂入一帧
+   * @param {{rmsDb:number, centroid:number, flatness:number, zcr:number, f0:number, periodicity:number}} feat
+   * @param {number} t 时间戳（秒）
+   * @returns {object|null} 事件完成时返回事件
+   */
+  push(feat, t) {
+    const o = this.opts;
+    // 噪声底慢速自适应：只在近静音帧更新，避免把叫声算进底噪
+    if (feat.rmsDb < this.floorDb + 6) {
+      this.floorDb = this.floorDb * 0.995 + feat.rmsDb * 0.005;
+    }
+    const thr = Math.max(this.floorDb + o.minAboveFloorDb / o.sensitivity, o.absFloorDb);
+    this.threshold = thr;
+
+    const isOn = feat.rmsDb > thr;
+    const isOff = feat.rmsDb < thr - 2;
+
+    if (this.state === 'idle') {
+      this.above = isOn ? this.above + 1 : 0;
+      if (this.above >= o.onsetFrames) {
+        // 与上一个事件间隔很小则接着算同一串
+        const gap = t - this.lastEndT;
+        if (this.frames.length && gap < o.mergeGap) {
+          // 继续往同一事件里追加
+        } else {
+          this.frames = [];
+        }
+        this.state = 'active';
+        this.startT = t;
+        this.below = 0;
+        this.frames.push({ ...feat, t });
+        this.above = 0;
+        return null;
+      }
+      return null;
+    }
+
+    // active
+    this.frames.push({ ...feat, t });
+    if (isOff) this.below++; else this.below = 0;
+
+    if (this.below >= o.offsetFrames) {
+      return this.close(t);
+    }
+    // 超长兜底：超过 6 秒强制收口，避免一直挂着
+    if (t - this.startT > 6) {
+      return this.close(t);
+    }
+    return null;
+  }
+
+  close(tEnd) {
+    const frames = this.frames;
+    const dur = tEnd - this.startT;
+    this.state = 'idle';
+    this.frames = [];
+    this.below = 0;
+    this.lastEndT = tEnd;
+
+    if (dur < this.opts.minDur || frames.length < 3) return null;
+
+    const prev = this.intervals.length ? this.intervals[this.intervals.length - 1] : null;
+    const ev = summarize(frames, this.startT, tEnd, prev, this.intervals.slice(-4));
+    const cls = classifyEvent(ev);
+    const out = { ...ev, ...cls };
+
+    // 记录与上一声的真实间隔，用于判断是否成串
+    const gap = this.lastEventStart != null ? ev.start - this.lastEventStart : null;
+    if (gap != null && gap > 0.05 && gap < 3) {
+      this.intervals.push(gap);
+      if (this.intervals.length > 8) this.intervals.shift();
+    }
+    this.lastEventStart = ev.start;
+
+    return out;
+  }
+}
+
+/** 用已知样本做参考音纹：返回可用于比对的归一化特征向量 */
+function makeVoiceprint(ev) {
+  return {
+    f0: ev.f0Mean, dur: ev.dur, centroid: ev.centroid,
+    periodicity: ev.periodicity, flatness: ev.flatness, peakDb: ev.peakDb,
+  };
+}
+
+/** 与参考音纹的相似度（0-1），用于判断是不是同一个声源 */
+function voiceSimilarity(a, b) {
+  if (!a || !b) return 0;
+  const d = [
+    Math.abs(Math.log((a.f0 + 1) / (b.f0 + 1))) / 0.7,
+    Math.abs(a.dur - b.dur) / 0.5,
+    Math.abs(a.centroid - b.centroid) / 1200,
+    Math.abs(a.periodicity - b.periodicity) / 0.4,
+  ];
+  const dist = Math.sqrt(d.reduce((s, x) => s + x * x, 0) / d.length);
+  return clamp01(1 - dist);
+}
+
+/**
+ * app.js —— 主逻辑
+ * 听（叫声识别） / 看（体态标注 + 活动量） / 说（按钮板） / 记录
+ */
+
+
+/* ============================================================
+   工具
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+const STORE_KEY = 'dogtalk.v2';
+const MAX_EVENTS = 400;
+const MAX_POSES = 200;
+const MAX_SHOTS = 30;
+
+const state = {
+  settings: { name: '66', sens: 1, vibrate: true, sound: true },
+  events: [],
+  poses: [],
+  talks: [],
+  shots: [],
+  voiceprint: null,
+};
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    Object.assign(state.settings, d.settings || {});
+    state.events = d.events || [];
+    state.poses = d.poses || [];
+    state.talks = d.talks || [];
+    state.shots = d.shots || [];
+    state.voiceprint = d.voiceprint || null;
+  } catch (e) { console.warn('读取本地数据失败', e); }
+}
+
+let saveTimer = null;
+function save(now = false) {
+  const doSave = () => {
+    if (state.events.length > MAX_EVENTS) state.events = state.events.slice(-MAX_EVENTS);
+    if (state.poses.length > MAX_POSES) state.poses = state.poses.slice(-MAX_POSES);
+    if (state.talks.length > 600) state.talks = state.talks.slice(-600);
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // 空间不够就丢掉最早的抓帧
+      if (state.shots.length) { state.shots.shift(); save(true); }
+      else console.warn('保存失败', e);
+    }
+  };
+  if (now) { clearTimeout(saveTimer); doSave(); return; }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(doSave, 400);
+}
+
+function toast(msg, ms = 2000) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+const pad2 = (n) => String(n).padStart(2, '0');
+const fmtClock = (ts) => { const d = new Date(ts); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const dayKey = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const isToday = (ts) => dayKey(ts) === dayKey(Date.now());
+
+function vibe(ms) {
+  if (!state.settings.vibrate) return;
+  if (navigator.vibrate) navigator.vibrate(ms);
+}
+
+/* ============================================================
+   音频引擎
+   ============================================================ */
+class ListenEngine {
+  constructor({ onFrame, onEvent, onLevel }) {
+    this.onFrame = onFrame;
+    this.onEvent = onEvent;
+    this.onLevel = onLevel;
+    this.running = false;
+  }
+
+  async start() {
+    if (this.running) return;
+    let ctx;
+    try {
+      ctx = new AudioContext({ sampleRate: 16000, latencyHint: 'interactive' });
+    } catch {
+      ctx = new AudioContext();
+    }
+    this.ctx = ctx;
+    if (ctx.state === 'suspended') await ctx.resume();
+
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+        channelCount: 1,
+      },
+    });
+    this.stream = stream;
+
+    const src = ctx.createMediaStreamSource(stream);
+    const gain = ctx.createGain();
+    gain.gain.value = 1;
+
+    // 频谱可视化专用分析节点
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.72;
+    this.analyser = analyser;
+    this.spectrum = new Uint8Array(analyser.frequencyBinCount);
+
+    const BUFSIZE = 512;
+    const proc = ctx.createScriptProcessor(BUFSIZE, 1, 1);
+    this.proc = proc;
+
+    const sr = ctx.sampleRate;
+    const fftSize = sr >= 32000 ? 1024 : 512;
+    this.analyzer = new FrameAnalyzer(sr, fftSize);
+    this.detector = new BarkDetector({ sensitivity: state.settings.sens });
+    this.sr = sr;
+
+    proc.onaudioprocess = (e) => {
+      if (!this.running) return;
+      const buf = e.inputBuffer.getChannelData(0);
+      const feat = this.analyzer.process(buf);
+      const t = e.playbackTime || ctx.currentTime;
+      const ev = this.detector.push(feat, t);
+      this.onFrame(feat);
+      if (ev) this.onEvent(ev);
+    };
+
+    src.connect(analyser);
+    src.connect(gain);
+    gain.connect(proc);
+    // 接到 destination 才能触发 onaudioprocess，但输出静音避免啸叫
+    const mute = ctx.createGain();
+    mute.gain.value = 0;
+    proc.connect(mute);
+    mute.connect(ctx.destination);
+
+    this.running = true;
+  }
+
+  stop() {
+    this.running = false;
+    try { this.proc && this.proc.disconnect(); } catch {}
+    try { this.stream && this.stream.getTracks().forEach((t) => t.stop()); } catch {}
+    try { this.ctx && this.ctx.close(); } catch {}
+    this.ctx = null; this.stream = null; this.proc = null;
+  }
+
+  getSpectrum() {
+    if (!this.analyser) return null;
+    this.analyser.getByteFrequencyData(this.spectrum);
+    return this.spectrum;
+  }
+}
+
+/* ============================================================
+   环形可视化
+   ============================================================ */
+const meter = {
+  cv: $('#meter'),
+  ctx: null,
+  w: 0, h: 0,
+  smooth: 0,
+  phase: 0,
+  mood: { color: '#ff9f43' },
+
+  init() {
+    this.ctx = this.cv.getContext('2d');
+    this.resize();
+    new ResizeObserver(() => this.resize()).observe(this.cv);
+  },
+
+  resize() {
+    const r = this.cv.getBoundingClientRect();
+    if (!r.width) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    this.cv.width = Math.round(r.width * dpr);
+    this.cv.height = Math.round(r.height * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.w = r.width;
+    this.h = r.height;
+  },
+
+  draw(level, spectrum) {
+    const { ctx, w, h } = this;
+    if (!ctx || !w) return;
+    const dm = level < 0.015; // 待机态
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) / 2 - 10;
+    const inner = R * 0.66;
+    ctx.clearRect(0, 0, w, h);
+
+    // 背景内圆
+    const grad = ctx.createRadialGradient(cx, cy, inner * 0.2, cx, cy, inner);
+    grad.addColorStop(0, 'rgba(33,42,54,.95)');
+    grad.addColorStop(1, 'rgba(22,28,37,.95)');
+    ctx.beginPath();
+    ctx.arc(cx, cy, inner, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(43,53,67,.9)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // 环形频谱（96 段）
+    const n = 96;
+    const bw = (Math.PI * 2) / n;
+    const col = dm ? '#2b3543' : this.mood.color;
+    if (dm) {
+      // 待机：一圈细点，安静不抢眼
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI / 2 + i * bw;
+        const r = inner + 14;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(120,140,170,.22)';
+        ctx.fill();
+      }
+    } else {
+      for (let i = 0; i < n; i++) {
+        let v = 0;
+        if (spectrum && spectrum.length) {
+          const idx = Math.min(spectrum.length - 1, Math.floor((i / n) * spectrum.length * 0.82));
+          v = spectrum[idx] / 255;
+        }
+        v = Math.max(v, 0.02);
+        const a0 = -Math.PI / 2 + i * bw + bw * 0.18;
+        const a1 = a0 + bw * 0.64;
+        const r0 = inner + 6;
+        const r1 = r0 + 4 + v * (R - r0 - 4);
+        ctx.beginPath();
+        ctx.arc(cx, cy, (r0 + r1) / 2, a0, a1);
+        ctx.lineWidth = Math.max(1, r1 - r0);
+        const alpha = 0.22 + v * 0.74;
+        ctx.strokeStyle = hexA(col, alpha);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+    }
+
+    // 音量弧
+    const lv = Math.min(1, level);
+    ctx.beginPath();
+    ctx.arc(cx, cy, inner - 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(lv, 0.004));
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = hexA(col, 0.9);
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // 待机呼吸
+    if (lv < 0.04) {
+      this.phase += 0.02;
+      const br = inner - 18 + Math.sin(this.phase) * 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, br, 0, Math.PI * 2);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = hexA(col, 0.16 + 0.08 * Math.sin(this.phase));
+      ctx.stroke();
+    }
+  },
+};
+
+function hexA(hex, a) {
+  const h = hex.replace('#', '');
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/* ============================================================
+   监听流程
+   ============================================================ */
+let engine = null;
+let listening = false;
+let lastEvtAt = 0;
+
+function levelFromDb(db) {
+  // -70dB → 0，-20dB → 1
+  const v = (db + 70) / 50;
+  return Math.max(0, Math.min(1, v));
+}
+
+async function toggleListen(force) {
+  const want = force === undefined ? !listening : force;
+  if (want && !listening) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('这个浏览器不支持麦克风，试试 Chrome');
+      return;
+    }
+    try {
+      engine = new ListenEngine({
+        onFrame: (f) => {
+          meter.smooth = meter.smooth * 0.7 + levelFromDb(f.rmsDb) * 0.3;
+        },
+        onEvent: handleEvent,
+      });
+      await engine.start();
+      listening = true;
+      $('#statusDot').className = 'dot on';
+      $('#btnListen').classList.add('listening');
+      $('#btnListenText').textContent = '正在听… 点此停止';
+      $('#moodText').textContent = '听着呢';
+      $('#moodText').classList.remove('hot');
+      if (!listenRaf) loopMeter();
+    } catch (e) {
+      console.error(e);
+      $('#statusDot').className = 'dot err';
+      toast(e.name === 'NotAllowedError' ? '需要允许麦克风权限' : '麦克风启动失败：' + e.name);
+    }
+  } else if (!want && listening) {
+    if (engine) engine.stop();
+    engine = null;
+    listening = false;
+    $('#statusDot').className = 'dot';
+    $('#btnListen').classList.remove('listening');
+    $('#btnListenText').textContent = '开始听';
+    $('#moodText').textContent = '待机';
+    $('#moodEmoji').textContent = '👂';
+    meter.mood = { color: '#ff9f43' };
+  }
+}
+
+let listenRaf = 0;
+function loopMeter() {
+  const step = () => {
+    const spec = engine ? engine.getSpectrum() : null;
+    meter.draw(listening ? meter.smooth : 0, spec);
+    if (!listening) { meter.smooth = 0; }
+    listenRaf = requestAnimationFrame(step);
+  };
+  if (listenRaf) cancelAnimationFrame(listenRaf);
+  listenRaf = requestAnimationFrame(step);
+}
+
+/* ============================================================
+   事件处理与渲染
+   ============================================================ */
+function handleEvent(ev) {
+  const meta = LABELS[ev.label] || LABELS.idle;
+  const ts = Date.now();
+  const rec = {
+    id: ts + '-' + Math.floor(Math.random() * 999),
+    ts,
+    label: ev.label,
+    conf: ev.confidence,
+    dur: ev.dur,
+    f0: ev.f0Mean,
+    peakDb: ev.peakDb,
+    reason: ev.reason,
+    human: ev.suspectHuman,
+    sim: state.voiceprint ? +voiceSimilarity(makeVoiceprint(ev), state.voiceprint).toFixed(2) : null,
+  };
+  state.events.push(rec);
+  save();
+
+  // 低把握的零散动静只进时间线，不覆盖当前有意义的大判定
+  const isNoise = ev.label === 'idle' && ev.confidence < 0.35;
+  if (!isNoise) renderVerdict(rec, meta);
+  renderTimeline();
+  renderLog();
+  renderStats();
+
+  if (meta !== LABELS.idle && !isNoise) {
+    vibe(meta.name.includes('疼痛') ? [30, 60, 30] : 18);
+    pulseMeter(meta);
+  }
+}
+
+let pulseTimer = null;
+function pulseMeter(meta) {
+  meter.mood = { color: meta.color };
+  $('#moodEmoji').textContent = meta.emoji;
+  $('#moodText').textContent = meta.short || '刚才';
+  $('#moodText').classList.add('hot');
+  clearTimeout(pulseTimer);
+  pulseTimer = setTimeout(() => {
+    meter.mood = { color: '#ff9f43' };
+    $('#moodEmoji').textContent = '👂';
+    $('#moodText').textContent = listening ? '听着呢' : '待机';
+    $('#moodText').classList.remove('hot');
+  }, 4200);
+}
+
+function renderVerdict(rec, meta) {
+  $('#vLabel').textContent = meta.name;
+  $('#vLabel').style.color = meta.color;
+  $('#vConf').textContent = rec.conf > 0.05 ? `把握 ${Math.round(rec.conf * 100)}%` : '';
+  const bar = $('#vBar');
+  bar.style.width = Math.max(6, rec.conf * 100) + '%';
+  bar.style.background = meta.color;
+
+  let reason = rec.reason || '';
+  if (rec.human) reason += ' · 也可能是人声';
+  if (rec.sim != null) reason += ` · 与它的音纹相似 ${Math.round(rec.sim * 100)}%`;
+  $('#vReason').textContent = reason;
+  $('#vAdvice').textContent = meta.advice;
+  $('#verdictCard').style.borderLeftColor = meta.color;
+  $('#verdictCard').querySelector('.confbar').classList.add('on');
+}
+
+function renderTimeline() {
+  const ul = $('#timeline');
+  const list = state.events.slice(-12).reverse();
+  $('#listenCount').textContent = `${state.events.filter((e) => isToday(e.ts)).length} 次`;
+  if (!list.length) {
+    ul.innerHTML = '<li class="empty">还没有记录</li>';
+    return;
+  }
+  ul.innerHTML = '';
+  for (const e of list) {
+    const m = LABELS[e.label] || LABELS.idle;
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <span class="tl-emoji">${m.emoji}</span>
+      <div class="tl-body">
+        <div class="tl-title" style="color:${m.color}">${m.name}
+          <span style="color:var(--muted);font-size:12px;font-weight:400"> ${Math.round(e.conf * 100)}%</span>
+        </div>
+        <div class="tl-sub">${escapeHtml(e.reason || '')}</div>
+      </div>
+      <span class="tl-time">${fmtClock(e.ts)}</span>`;
+    ul.appendChild(li);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ============================================================
+   摄像头 · 体态标注
+   ============================================================ */
+const cam = {
+  stream: null,
+  video: $('#cam'),
+  work: document.createElement('canvas'),
+  prev: null,
+  running: false,
+  motion: 0,
+  timer: null,
+};
+
+const POSES = [
+  { k: 'tailUp', e: '📈', t: '尾巴竖起' },
+  { k: 'tailTuck', e: '📉', t: '尾巴夹起' },
+  { k: 'earsBack', e: '🙉', t: '耳朵后贴' },
+  { k: 'wag', e: '↔️', t: '摇尾巴' },
+  { k: 'lick', e: '👅', t: '舔鼻子' },
+  { k: 'yawn', e: '🥱', t: '打哈欠' },
+  { k: 'freeze', e: '🧊', t: '僵住不动' },
+  { k: 'belly', e: '🐾', t: '露肚子' },
+  { k: 'guard', e: '🛡️', t: '护食护窝' },
+];
+
+function initPoseGrid() {
+  const g = $('#poseGrid');
+  g.innerHTML = '';
+  for (const p of POSES) {
+    const b = document.createElement('button');
+    b.className = 'pose-btn';
+    b.innerHTML = `<span class="pi">${p.e}</span><span>${p.t}</span>`;
+    b.onclick = () => {
+      addPose(p);
+      b.classList.add('hit');
+      setTimeout(() => b.classList.remove('hit'), 600);
+    };
+    g.appendChild(b);
+  }
+}
+
+function addPose(p) {
+  const now = Date.now();
+  // 与最近 15 秒内的叫声关联，方便日后核对
+  const near = state.events.filter((e) => now - e.ts < 15000).slice(-1)[0];
+  state.poses.push({ ts: now, k: p.k, t: p.t, e: p.e, eventId: near ? near.id : null });
+  save();
+  vibe(12);
+  toast(`记下：${p.t}${near ? ' · 已关联刚才的叫声' : ''}`);
+  renderPoseList();
+}
+
+function renderPoseList() {
+  const ul = $('#poseList');
+  const list = state.poses.slice(-10).reverse();
+  $('#poseCount').textContent = `${state.poses.filter((p) => isToday(p.ts)).length} 条`;
+  if (!list.length) { ul.innerHTML = '<li class="empty">还没有记录</li>'; return; }
+  ul.innerHTML = '';
+  for (const p of list) {
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <span class="tl-emoji">${p.e}</span>
+      <div class="tl-body">
+        <div class="tl-title">${escapeHtml(p.t)}</div>
+        <div class="tl-sub">${p.eventId ? '已关联一次叫声' : '未关联叫声'}</div>
+      </div>
+      <span class="tl-time">${fmtClock(p.ts)}</span>`;
+    ul.appendChild(li);
+  }
+}
+
+async function toggleCam() {
+  if (cam.running) {
+    cam.running = false;
+    clearInterval(cam.timer);
+    cam.timer = null;
+    if (cam.stream) cam.stream.getTracks().forEach((t) => t.stop());
+    cam.stream = null;
+    cam.video.srcObject = null;
+    $('#camHint').hidden = false;
+    $('#camBadge').hidden = true;
+    $('#btnCamToggle').textContent = '开启摄像头';
+    $('#btnCamToggle').classList.remove('on');
+    $('#motionBar').style.width = '0%';
+    $('#motionVal').textContent = '—';
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 960 } },
+      audio: false,
+    });
+    cam.stream = stream;
+    cam.video.srcObject = stream;
+    await cam.video.play();
+    cam.running = true;
+    $('#camHint').hidden = true;
+    $('#btnCamToggle').textContent = '关闭摄像头';
+    $('#btnCamToggle').classList.add('on');
+    $('#camBadge').hidden = false;
+    $('#camBadge').textContent = '看 中';
+    cam.timer = setInterval(measureMotion, 220);
+  } catch (e) {
+    console.error(e);
+    toast(e.name === 'NotAllowedError' ? '需要允许摄像头权限' : '摄像头打不开：' + e.name);
+  }
+}
+
+function measureMotion() {
+  const v = cam.video;
+  if (!v.videoWidth) return;
+  const W = 64, H = 48;
+  const c = cam.work;
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(v, 0, 0, W, H);
+  const d = ctx.getImageData(0, 0, W, H).data;
+  if (!cam.prev) { cam.prev = d; return; }
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    sum += Math.abs(d[i] - cam.prev[i]) + Math.abs(d[i + 1] - cam.prev[i + 1]) + Math.abs(d[i + 2] - cam.prev[i + 2]);
+  }
+  const raw = sum / (W * H * 3 * 255); // 0..1
+  cam.prev = d;
+  cam.motion = cam.motion * 0.55 + raw * 0.45;
+  const pct = Math.min(100, cam.motion * 420);
+  $('#motionBar').style.width = pct + '%';
+  const label = pct < 6 ? '静止' : pct < 22 ? '轻微' : pct < 48 ? '活跃' : '剧烈';
+  $('#motionVal').textContent = label;
+}
+
+function snapShot() {
+  if (!cam.running || !cam.video.videoWidth) { toast('先开摄像头'); return; }
+  const v = cam.video;
+  const W = 360;
+  const H = Math.round(W * v.videoHeight / v.videoWidth);
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  c.getContext('2d').drawImage(v, 0, 0, W, H);
+  const url = c.toDataURL('image/jpeg', 0.68);
+  state.shots.push({ ts: Date.now(), url });
+  if (state.shots.length > MAX_SHOTS) state.shots.shift();
+  save(true);
+  vibe(15);
+  toast('已抓一张');
+  // 下载一份到相册
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${state.settings.name}_${Date.now()}.jpg`;
+  a.click();
+}
+
+/* ============================================================
+   按钮板
+   ============================================================ */
+const TALK = [
+  { k: 'eat', e: '🍚', t: '吃饭', notes: [523.25, 659.25] },
+  { k: 'out', e: '🚪', t: '出去', notes: [440, 554.37] },
+  { k: 'play', e: '🎾', t: '玩', notes: [659.25, 783.99] },
+  { k: 'hug', e: '🤗', t: '抱抱', notes: [392, 493.88] },
+  { k: 'water', e: '💧', t: '喝水', notes: [587.33, 698.46] },
+  { k: 'rest', e: '😴', t: '休息', notes: [349.23, 440] },
+];
+
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new AudioContext();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playTone(freqs) {
+  if (!state.settings.sound) return;
+  const ctx = getAudioCtx();
+  const t0 = ctx.currentTime;
+  freqs.forEach((f, i) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.value = f;
+    const st = t0 + i * 0.16;
+    g.gain.setValueAtTime(0.0001, st);
+    g.gain.exponentialRampToValueAtTime(0.18, st + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, st + 0.30);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(st); o.stop(st + 0.34);
+  });
+}
+
+function initTalkGrid() {
+  const g = $('#talkGrid');
+  g.innerHTML = '';
+  for (const item of TALK) {
+    const b = document.createElement('button');
+    b.className = 'talk-btn';
+    b.dataset.k = item.k;
+    b.innerHTML = `<span class="ti">${item.e}</span><span>${item.t}</span><span class="cnt">今日 0</span>`;
+    b.onclick = () => {
+      state.talks.push({ ts: Date.now(), k: item.k, t: item.t });
+      save();
+      playTone(item.notes);
+      vibe(20);
+      b.classList.add('flash');
+      setTimeout(() => b.classList.remove('flash'), 620);
+      renderTalkCounts();
+      renderStats();
+    };
+    g.appendChild(b);
+  }
+  renderTalkCounts();
+}
+
+function renderTalkCounts() {
+  const today = state.talks.filter((x) => isToday(x.ts));
+  for (const btn of $$('.talk-btn')) {
+    const k = btn.dataset.k;
+    const n = today.filter((x) => x.k === k).length;
+    btn.querySelector('.cnt').textContent = `今日 ${n}`;
+  }
+  const box = $('#todayStats');
+  if (!today.length) { box.innerHTML = '<div class="muted">还没有记录</div>'; return; }
+  const by = {};
+  for (const x of today) by[x.t] = (by[x.t] || 0) + 1;
+  const max = Math.max(...Object.values(by));
+  box.innerHTML = '';
+  for (const [name, n] of Object.entries(by).sort((a, b) => b[1] - a[1])) {
+    const row = document.createElement('div');
+    row.className = 'stat-row';
+    row.innerHTML = `<span class="name">${escapeHtml(name)}</span>
+      <span class="bar"><i style="width:${(n / max) * 100}%"></i></span>
+      <span class="num">${n}</span>`;
+    box.appendChild(row);
+  }
+}
+
+/* ============================================================
+   记录页 / 统计
+   ============================================================ */
+function renderStats() {
+  const today = state.events.filter((e) => isToday(e.ts));
+  const talksToday = state.talks.filter((x) => isToday(x.ts));
+  const avgConf = today.length ? today.reduce((s, e) => s + e.conf, 0) / today.length : 0;
+  const box = $('#statCards');
+  box.innerHTML = `
+    <div class="stat-card"><div class="v" style="color:var(--accent)">${today.length}</div><div class="k">今日叫声</div></div>
+    <div class="stat-card"><div class="v" style="color:var(--green)">${talksToday.length}</div><div class="k">今日表达</div></div>
+    <div class="stat-card"><div class="v">${today.length ? Math.round(avgConf * 100) + '%' : '—'}</div><div class="k">平均把握</div></div>`;
+}
+
+function renderLog() {
+  const ul = $('#logList');
+  const list = state.events.slice().reverse();
+  if (!list.length) { ul.innerHTML = '<li class="empty">还没有记录</li>'; return; }
+  ul.innerHTML = '';
+  let lastDay = '';
+  for (const e of list) {
+    const dk = dayKey(e.ts);
+    if (dk !== lastDay) {
+      lastDay = dk;
+      const sep = document.createElement('li');
+      sep.className = 'empty';
+      sep.style.padding = '10px';
+      sep.style.justifyContent = 'flex-start';
+      sep.textContent = dk === dayKey(Date.now()) ? '今天' : dk;
+      ul.appendChild(sep);
+    }
+    const m = LABELS[e.label] || LABELS.idle;
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <span class="tl-emoji">${m.emoji}</span>
+      <div class="tl-body">
+        <div class="tl-title" style="color:${m.color}">${m.name}
+          <span style="color:var(--muted);font-size:12px;font-weight:400"> ${Math.round(e.conf * 100)}%</span>
+        </div>
+        <div class="tl-sub">${escapeHtml(e.reason || '')}</div>
+      </div>
+      <span class="tl-time">${fmtClock(e.ts)}</span>`;
+    ul.appendChild(li);
+  }
+}
+
+/* ============================================================
+   设置
+   ============================================================ */
+function initSettings() {
+  const sheet = $('#sheet');
+  const bd = $('#sheetBackdrop');
+  const open = (v) => {
+    sheet.hidden = !v;
+    bd.hidden = !v;
+    if (v) {
+      $('#inpName').value = state.settings.name;
+      $('#inpSens').value = state.settings.sens;
+      $('#sensVal').textContent = sensLabel(state.settings.sens);
+      $('#inpVibrate').checked = state.settings.vibrate;
+      $('#inpSound').checked = state.settings.sound;
+    }
+  };
+  $('#btnSettings').onclick = () => open(true);
+  bd.onclick = () => open(false);
+
+  $('#inpName').oninput = (e) => {
+    state.settings.name = e.target.value.trim() || '66';
+    $('#brandName').textContent = state.settings.name + ' 说什么';
+    document.title = state.settings.name + ' 说什么';
+    save();
+  };
+
+  $('#inpSens').oninput = (e) => {
+    const v = parseFloat(e.target.value);
+    state.settings.sens = v;
+    $('#sensVal').textContent = sensLabel(v);
+    if (engine && engine.detector) engine.detector.opts.sensitivity = v;
+    save();
+  };
+
+  $('#inpVibrate').onchange = (e) => { state.settings.vibrate = e.target.checked; save(); };
+  $('#inpSound').onchange = (e) => { state.settings.sound = e.target.checked; save(); };
+
+  $('#btnClear').onclick = () => {
+    if (!confirm('清空所有叫声、姿态和按钮记录？这个操作不能撤销。')) return;
+    state.events = []; state.poses = []; state.talks = []; state.shots = []; state.voiceprint = null;
+    save(true);
+    renderTimeline(); renderPoseList(); renderLog(); renderStats(); renderTalkCounts();
+    toast('已清空');
+  };
+
+  $('#btnCalibrate').onclick = calibrate;
+}
+
+function sensLabel(v) {
+  if (v < 0.85) return '保守';
+  if (v < 1.15) return '标准';
+  if (v < 1.45) return '灵敏';
+  return '很灵敏';
+}
+
+async function calibrate() {
+  const hint = $('#calibHint');
+  if (!listening) {
+    hint.textContent = '先点「开始听」再校准。';
+    return;
+  }
+  hint.textContent = '保持安静，采样中…';
+  const samples = [];
+  const t0 = performance.now();
+  const det = engine.detector;
+  const origPush = det.push.bind(det);
+  det.push = (feat, t) => { samples.push(feat.rmsDb); return origPush(feat, t); };
+  await new Promise((r) => setTimeout(r, 3000));
+  det.push = origPush;
+  samples.sort((a, b) => a - b);
+  const med = samples[Math.floor(samples.length * 0.5)];
+  if (isFinite(med)) {
+    det.floorDb = med;
+    det.reset();
+    hint.textContent = `校准完成，环境底噪 ${med.toFixed(1)}dB，触发阈值 ${(med + 10 / det.opts.sensitivity).toFixed(1)}dB。`;
+    vibe(25);
+  } else {
+    hint.textContent = '采样失败，再试一次。';
+  }
+}
+
+/* ============================================================
+   Tab 切换
+   ============================================================ */
+function initTabs() {
+  $('#tabbar').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-tab]');
+    if (!b) return;
+    const name = b.dataset.tab;
+    $$('.tabbar button').forEach((x) => x.classList.toggle('active', x === b));
+    $$('.tab').forEach((s) => s.classList.toggle('active', s.id === 'tab-' + name));
+    if (name === 'watch' && cam.running) $('#camBadge').hidden = false;
+  });
+}
+
+/* ============================================================
+   启动
+   ============================================================ */
+function boot() {
+  load();
+
+  $('#brandName').textContent = state.settings.name + ' 说什么';
+  document.title = state.settings.name + ' 说什么';
+
+  meter.init();
+  loopMeter();
+  initTabs();
+  initPoseGrid();
+  initTalkGrid();
+  initSettings();
+
+  $('#btnListen').onclick = () => toggleListen();
+  $('#btnCamToggle').onclick = toggleCam;
+  $('#btnSnap').onclick = snapShot;
+
+  $('#btnExport').onclick = () => {
+    const data = {
+      exportedAt: new Date().toISOString(),
+      dog: state.settings.name,
+      events: state.events,
+      poses: state.poses,
+      talks: state.talks,
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${state.settings.name}_记录_${dayKey(Date.now())}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  };
+
+  renderTimeline();
+  renderPoseList();
+  renderLog();
+  renderStats();
+  renderTalkCounts();
+
+  // 页面隐藏时暂停绘制省电
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (listenRaf) { cancelAnimationFrame(listenRaf); listenRaf = 0; }
+    } else if (!listenRaf) {
+      loopMeter();
+    }
+  });
+
+  // 注册 service worker
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  // 调试/自检入口（自动化测试与排障用，不影响正常使用）
+  window.__dogtalk = {
+    state, LABELS, handleEvent,
+    renders: { renderTimeline, renderLog, renderStats, renderTalkCounts, renderPoseList },
+    get listening() { return listening; },
+  };
+}
+
+boot();
+</script>
+</body>
+</html>
